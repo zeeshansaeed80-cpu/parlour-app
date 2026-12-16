@@ -1,4 +1,4 @@
-# Zeeshina Saloon accounts (v4.7)
+# Zeeshina Saloon accounts (v4.8)
 
 Income, expenses, clients and staff for Zeeshina Saloon. A plain HTML/CSS/JS web app that installs
 to the home screen, works offline, and syncs through Firebase.
@@ -163,6 +163,12 @@ Upload **all** files again, including the changed `icons/` files and the new `cs
    (Rs 20,000 by two people = Rs 10,000 each), so the staff total still equals the income.
    A person's detail shows "with Saima" and "of Rs 20,000" under shared services.
 3. Older entries (one person) keep working as before. No rules change needed.
+
+## What to test (v4.8: Training services)
+1. Open the app on the **owner's phone** with internet once. The new service group **Training**
+   (Basic, Advance, Professional) is added by itself; the tablet then shows it too.
+2. New sale → **Training** → pick the type → price → who taught it (optional) → Save.
+3. Reports → Services → Training shows these sales. Rename or hide the types in Settings → Categories.
 
 ## Free plan limits (checked Oct 2026)
 Firebase's free (Spark) plan: 50,000 reads, 20,000 writes and 20,000 deletes per day, 1 GiB storage.

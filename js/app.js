@@ -1,9 +1,9 @@
 import {
   auth, db, SHOP_EMAIL, onAuthStateChanged, signInWithEmailAndPassword, signOut,
-  collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocFromCache, onSnapshot,
+  collection, doc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, getDocFromCache, onSnapshot,
   query, where, writeBatch, serverTimestamp, increment, arrayUnion
 } from "./firebase.js";
-import { buildDefaultCategories, DEFAULT_PAYMENT_METHODS, DEFAULT_TAGS, SEED_VERSION } from "./seed.js";
+import { buildDefaultCategories, trainingCategories, DEFAULT_PAYMENT_METHODS, DEFAULT_TAGS, SEED_VERSION } from "./seed.js";
 import {
   esc, formatRs, toRupees, localDateStr, monthRange, niceDate, monthName,
   normalizePhone, prettyPhone, receiptNo, totalsFor, searchClients, itemsTotal,
@@ -15,7 +15,7 @@ import {
 import { receiptLines, drawReceipt, loadReceiptLogo, canvasToFile, shareOrDownload } from "./receipt.js";
 import { buildBackup } from "./backup.js";
 
-const APP_VERSION = "4.7.0";
+const APP_VERSION = "4.8.0";
 const BRAND = "Zeeshina Saloon";
 const BG_LOCK_MS = 2 * 60 * 1000; // owner app locks again after 2 minutes in the background
 const IDLE_LOCK_MS = 10 * 60 * 1000; // shop tablet locks after 10 minutes without use
@@ -229,10 +229,12 @@ function startData() {
     return;
   }
   ensureSeed();
-  sub(collection(db, "categories"), (snap) => {
+  // Categories also report when they've been confirmed by the server (for the one-time upgrade).
+  unsubs.push(onSnapshot(collection(db, "categories"), { includeMetadataChanges: true }, (snap) => {
     state.categories = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (snap.size) { state.catsLoaded = { fromCache: snap.metadata.fromCache }; maybeUpgradeSeed(); }
     dataChanged();
-  });
+  }, (err) => onLoadError(err, "categories")));
   sub(collection(db, "lists"), (snap) => {
     state.lists = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     dataChanged();
@@ -303,18 +305,38 @@ async function ensureSeed() {
   const putAll = (batch, coll, items) => items.forEach(({ id, ...data }) => batch.set(doc(db, coll, id), data));
   if (snap?.exists()) {
     state.setupMsg = null;
-    if ((snap.data().seedVersion || 1) < 2) {
-      const batch = writeBatch(db);
-      putAll(batch, "lists", DEFAULT_TAGS);
-      batch.set(metaRef, { seedVersion: 2 }, { merge: true });
-      batch.commit().catch(onWriteError);
-    }
+    const v = snap.data().seedVersion || 1;
+    if (v < 3) { state.seedUpgrade = v; maybeUpgradeSeed(); }
     return;
   }
   const batch = writeBatch(db);
   putAll(batch, "categories", buildDefaultCategories());
   putAll(batch, "lists", [...DEFAULT_PAYMENT_METHODS, ...DEFAULT_TAGS]);
   batch.set(metaRef, { seedVersion: SEED_VERSION, seededAt: serverTimestamp(), seededBy: state.user?.uid || null });
+  batch.commit().catch(onWriteError);
+}
+
+// One-time upgrade of an existing parlour's starting data, run once the categories have loaded
+// from the server (so a group the owner already made is never duplicated).
+// v2: client tags. v3: the Training service group (Basic / Advance / Professional).
+function maybeUpgradeSeed() {
+  const v = state.seedUpgrade, c = state.catsLoaded;
+  if (!v || !c || (c.fromCache && !window.__PARLOUR_TEST__)) return;
+  state.seedUpgrade = 0;
+  const batch = writeBatch(db);
+  if (v < 2) DEFAULT_TAGS.forEach(({ id, ...data }) => batch.set(doc(db, "lists", id), data));
+  const cats = state.categories;
+  const own = cats.find((x) => x.type === "income" && !x.parentId && x.name.trim().toLowerCase() === "training");
+  const mains = cats.filter((x) => x.type === "income" && !x.parentId);
+  const order = Math.max(-1, ...mains.map((x) => x.sortOrder ?? 0)) + 1;
+  const parentId = own ? own.id : "inc-training";
+  const have = cats.filter((x) => x.parentId === parentId).map((x) => x.name.trim().toLowerCase());
+  trainingCategories().forEach(({ id, ...data }) => {
+    if (!data.parentId) { if (!own) batch.set(doc(db, "categories", id), { ...data, sortOrder: order }); return; }
+    if (have.includes(data.name.toLowerCase())) return;
+    batch.set(doc(db, "categories", own ? `${parentId}-${id.split("-").pop()}` : id), { ...data, parentId });
+  });
+  batch.set(doc(db, "meta", "setup"), { seedVersion: 3 }, { merge: true });
   batch.commit().catch(onWriteError);
 }
 

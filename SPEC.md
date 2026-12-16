@@ -36,6 +36,7 @@
 | 31 | Attendance (v4.5) | Owner marks Present/Absent/Leave per staff per day (in/out times for Present). Working hours 5–11 PM with dated changes for seasons; weekly off Sunday; shop holidays list. Monthly report: shop working days/hours, per staff present/absent/leave/not marked, hours worked vs expected, calendar. No selfie, no salary deductions. Collections: attendance (id date_staffId), holidays (id date); meta/attendance {schedules[], weeklyOff[]} |
 | 32 | Branding (v4.6) | Zeeshina Saloon logo (silver on black) on sign-in, tablet lock, home bar, receipts and app icons. Black + silver colour scheme in light and dark mode; Cinzel Bold for titles. Sale/expense colours (green/red) kept for amounts |
 | 33 | Several workers per service (v4.7) | Done by allows several staff per service (items[].doneBy [{id,name}]; doneById = first, doneByName = names joined with " + " for older screens). Staff report: service counts once per person, price split equally in whole rupees so staff totals = income |
+| 34 | Training services (v4.8) | New service group Training: Basic, Advance, Professional (fixed ids inc-training-*). Existing parlours get it once on the owner's phone (seed version 3), after categories are confirmed by the server; a Training group the owner already made is reused, only missing types added |
 | 24 | Customer report (v4.1) | Per customer, all time: details, totals, services with last done, dated visit history; Call + WhatsApp buttons. Customers list per period. No automatic "due" reminders for now: owner picks manually |
 
 ## Data model (Firestore collections)
@@ -44,7 +45,7 @@
 - **clients**: name, nameLower, phone (+92…), areaId, birthday, tagIds[], notes, balance, whatsappConsent, consentUpdatedAt, createdAt, createdBy
 - **suppliers** (Stage 2): name, phone, notes, balanceOwed
 - **transactions**: kind (sale/expense/clientPayment/supplierPayment), total, paidNow, date (YYYY-MM-DD), paymentMethodId, clientId, clientName, items[] {categoryId, subCategoryId, name, price} (sales), categoryId/subCategoryId/label (expenses), supplierId, note, receiptNo, createdAt, createdByUser, createdByStaff
-- **meta/setup**: seedVersion, seededAt
+- **meta/setup**: seedVersion (3 = Training added), seededAt
 - Sales also store advanceUsed and balanceDelta; payments are transactions of kind clientPayment / supplierPayment. Deleting an entry reverses its balanceDelta.
 - **staff**: name, pinSalt, pinHash (SHA-256), active. Shop login: shop@parlour-accounts.firebaseapp.com; staff entries carry createdByStaff + createdByStaffName. Staff can undo own entries for 10 min (server rule); app offers 30 s.
 - Business details live in meta/business; last backup date in meta/backup.
@@ -63,6 +64,7 @@
 9. **Attendance** (done, v4.5)
 10. **Branding** (done, v4.6)
 11. **Several workers per service** (done, v4.7)
+12. **Training services** (done, v4.8)
 
 ## WhatsApp readiness
 In place: international phone format, consent flag + date, tags/area/birthday fields, sales linked to clients.

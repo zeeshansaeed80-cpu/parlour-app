@@ -1,6 +1,6 @@
 // Starting categories and payment methods. Written to the database once, on first
 // sign-in. After that they live in the database and can be edited (Stage 2).
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 const INCOME = {
   "Hair": ["Haircut", "Blow-dry", "Hair colour", "Highlights", "Hair treatment", "Hair styling"],
@@ -9,7 +9,8 @@ const INCOME = {
   "Makeup": ["Party makeup", "Bridal makeup", "Nikkah/Engagement makeup"],
   "Hands & feet": ["Manicure", "Pedicure", "Nails"],
   "Mehndi": ["Hand mehndi", "Bridal mehndi"],
-  "Packages": ["Bridal package", "Deals"]
+  "Packages": ["Bridal package", "Deals"],
+  "Training": ["Basic", "Advance", "Professional"]
 };
 
 const EXPENSE = {
@@ -56,3 +57,8 @@ export const DEFAULT_TAGS = [
   { id: "tag-vip", kind: "tag", name: "VIP", sortOrder: 1, active: true },
   { id: "tag-bridal", kind: "tag", name: "Bridal", sortOrder: 2, active: true }
 ];
+
+// Added in v4.8 (seed version 3): the Training service group, for parlours set up before it existed.
+export function trainingCategories() {
+  return buildDefaultCategories().filter((c) => c.id === "inc-training" || c.parentId === "inc-training");
+}
